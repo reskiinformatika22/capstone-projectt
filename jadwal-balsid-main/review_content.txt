@@ -1,0 +1,14 @@
+=== PARAGRAPHS ===
+0: Review WEB Balsid (Admin)
+1: Landing Page http://10.3.101.31:3000/#kontak
+3: Bug terdeteksi dibagian tanda panah ke kanan untuk setiap pilihan ruangan, tidak ada reaksi ketika menekan tombol icon panah ke kanan.
+4: Page Buat Jadwal
+6: Pada bagian halaman “Buat Jadwal Baru”, terdapat icon kecil yang menghalangi input seperti “Nama Instansi”, “Tarif (Rupiah)”, “Tanggal Mulai”, “Tanggal Selesai”. Itu mengakibatkan tidak mengenakkan buat mata.
+8: Masih pada bagian “Buat Jadwal Baru”, Pemilihan status jadwal tidak tampak, dikarenakan tulisannya berwarna putih dan background-nya berwarna putih
+10: Terjadi bug ketika admin menambahkan periode. Contoh kasus di bagian jadwal Instansi “jie makassar”, pada kolom periode mengalami bug, seharusnya “1 Nov 2025 – 18 Des 2025” Tapi kenyataannya “18 Des 2025 – 1 Nov 2025”
+12: Ketika mencoba mengedit sebuah jadwal, mengarahkan ke halaman yang error seperti dibawah ini “ http://10.3.101.31:3000/admin/schedules/cmjb6ddgn0001pjxgolukworz/edit ”. 
+14: Kelola Konten Web 	http://10.3.101.31:3000/admin/menus
+15: Testimoni
+17: Ketika menambahkan Testimoni, tampilan Landing Page bagian kolom “Testimoni” tidak bertambah. Tampilan dibawah ini adalah tampilan ketika admin telah menambahkan testimoni, dan tidak muncul testimoni terbaru
+
+=== TABLES ===

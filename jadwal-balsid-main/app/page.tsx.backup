@@ -1,0 +1,688 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { prisma } from '@/lib/prisma';
+import {
+  FiMapPin,
+  FiUsers,
+  FiWifi,
+  FiMonitor,
+  FiCoffee,
+  FiPhone,
+  FiMail,
+  FiClock,
+  FiCalendar,
+  FiCheckCircle,
+  FiArrowRight,
+  FiStar,
+  FiAward,
+  FiShield,
+  FiHeadphones,
+  FiPlay,
+  FiMenu
+} from 'react-icons/fi';
+import { FaParking, FaRestroom, FaMosque, FaSnowflake } from 'react-icons/fa';
+import { IconType } from 'react-icons';
+
+// Icon mapping for facilities from database
+const facilityIconMap: Record<string, IconType> = {
+  'FiWifi': FiWifi,
+  'FaSnowflake': FaSnowflake,
+  'FiMonitor': FiMonitor,
+  'FiHeadphones': FiHeadphones,
+  'FaParking': FaParking,
+  'FaRestroom': FaRestroom,
+  'FaMosque': FaMosque,
+  'FiCoffee': FiCoffee,
+};
+
+async function getStats() {
+  const [upcoming, confirmed] = await Promise.all([
+    prisma.schedule.count({ where: { startDate: { gte: new Date() } } }),
+    prisma.schedule.count({ where: { status: 'confirmed', startDate: { gte: new Date() } } }),
+  ]);
+  return { upcoming, confirmed };
+}
+
+async function getVenuesFromDB() {
+  try {
+    const venues = await prisma.venue.findMany({
+      where: { isActive: true },
+      orderBy: { order: 'asc' }
+    });
+    return venues.map(v => ({
+      ...v,
+      features: JSON.parse(v.features) as string[],
+      popular: v.isPopular
+    }));
+  } catch {
+    return null;
+  }
+}
+
+async function getFacilitiesFromDB() {
+  try {
+    const facilities = await prisma.facility.findMany({
+      where: { isActive: true },
+      orderBy: { order: 'asc' }
+    });
+    return facilities.map(f => ({
+      icon: facilityIconMap[f.icon] || FiWifi,
+      label: f.label,
+      desc: f.description,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+async function getTestimonialsFromDB() {
+  try {
+    const testimonials = await prisma.testimonial.findMany({
+      where: { isActive: true },
+      orderBy: { order: 'asc' }
+    });
+    return testimonials;
+  } catch {
+    return null;
+  }
+}
+
+// Default fallback data
+const defaultFacilities = [
+  { icon: FiWifi, label: 'WiFi Gratis', desc: 'Internet cepat' },
+  { icon: FaSnowflake, label: 'AC Central', desc: 'Ruangan sejuk' },
+  { icon: FiMonitor, label: 'Projector', desc: 'Layar besar' },
+  { icon: FiHeadphones, label: 'Sound System', desc: 'Audio pro' },
+  { icon: FaParking, label: 'Parkir', desc: 'Luas & aman' },
+  { icon: FaRestroom, label: 'Toilet', desc: 'Bersih' },
+  { icon: FaMosque, label: 'Musholla', desc: 'Tempat ibadah' },
+  { icon: FiCoffee, label: 'Catering', desc: 'Makanan*' },
+];
+
+const defaultVenues = [
+  {
+    id: '1',
+    name: 'Grand Ballroom',
+    capacity: '500 orang',
+    size: '800 m²',
+    image: '/images/venue-hero.png',
+    price: 'Rp 15 Juta',
+    features: ['Panggung', 'Sound', 'LCD'],
+    popular: true
+  },
+  {
+    id: '2',
+    name: 'Auditorium',
+    capacity: '300 orang',
+    size: '500 m²',
+    image: '/images/venue-hall.png',
+    price: 'Rp 10 Juta',
+    features: ['Kursi', 'Podium', 'Mic'],
+    popular: false
+  },
+  {
+    id: '3',
+    name: 'Meeting Room',
+    capacity: '50 orang',
+    size: '100 m²',
+    image: '/images/venue-meeting.png',
+    price: 'Rp 3 Juta',
+    features: ['Meja', 'TV', 'WiFi'],
+    popular: false
+  },
+  {
+    id: '4',
+    name: 'Garden Venue',
+    capacity: '200 orang',
+    size: 'Outdoor',
+    image: '/images/venue-outdoor.png',
+    price: 'Rp 8 Juta',
+    features: ['Tenda', 'Dekor', 'Light'],
+    popular: false
+  },
+];
+
+const defaultTestimonials = [
+  {
+    id: '1',
+    name: 'Dr. Ahmad Rizal',
+    role: 'Dekan Fakultas Teknik',
+    comment: 'Fasilitas lengkap dan pelayanan sangat profesional. Sangat cocok untuk seminar akademik.',
+    rating: 5
+  },
+  {
+    id: '2',
+    name: 'Hj. Siti Aminah',
+    role: 'Event Organizer',
+    comment: 'Sudah berkali-kali menggunakan Balai Sidang Unismuh. Selalu puas dengan hasilnya.',
+    rating: 5
+  },
+  {
+    id: '3',
+    name: 'Ir. Budi Santoso',
+    role: 'Direktur PT. Maju Bersama',
+    comment: 'Lokasi strategis, parkir luas, dan harga sangat kompetitif.',
+    rating: 5
+  }
+];
+
+export default async function LandingPage() {
+  const [stats, dbVenues, dbFacilities, dbTestimonials] = await Promise.all([
+    getStats(),
+    getVenuesFromDB(),
+    getFacilitiesFromDB(),
+    getTestimonialsFromDB(),
+  ]);
+
+  // Use database data if available, otherwise fallback to defaults
+  const venues = dbVenues && dbVenues.length > 0 ? dbVenues : defaultVenues;
+  const facilities = dbFacilities && dbFacilities.length > 0 ? dbFacilities : defaultFacilities;
+  const testimonials = dbTestimonials && dbTestimonials.length > 0 ? dbTestimonials : defaultTestimonials;
+
+  return (
+    <div className="min-h-screen bg-white overflow-x-hidden">
+      {/* Navigation */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-lg border-b border-gray-100 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
+            {/* Logo */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+                <Image
+                  src="/images/logo.png"
+                  width={20}
+                  height={20}
+                  alt="Logo"
+                  className="filter brightness-0 invert sm:w-6 sm:h-6"
+                />
+              </div>
+              <div>
+                <span className="font-bold text-gray-900 text-xs sm:text-sm">Balai Sidang</span>
+                <span className="text-blue-600 font-bold text-xs sm:text-sm block -mt-0.5 sm:-mt-1">UNISMUH</span>
+              </div>
+            </div>
+
+            {/* Desktop Nav */}
+            <div className="hidden lg:flex items-center gap-8">
+              <a href="#tentang" className="text-gray-600 hover:text-blue-600 transition-colors font-medium">Tentang</a>
+              <a href="#ruangan" className="text-gray-600 hover:text-blue-600 transition-colors font-medium">Ruangan</a>
+              <a href="#fasilitas" className="text-gray-600 hover:text-blue-600 transition-colors font-medium">Fasilitas</a>
+              <a href="#kontak" className="text-gray-600 hover:text-blue-600 transition-colors font-medium">Kontak</a>
+            </div>
+
+            {/* CTA Buttons - Always visible */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link href="/schedules" className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-700 font-semibold text-xs sm:text-sm px-2 py-1.5 rounded-lg hover:bg-blue-50 transition-all">
+                <FiCalendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span>Jadwal</span>
+              </Link>
+              <Link href="/login" className="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-semibold transition-all shadow-lg shadow-blue-500/25 text-xs sm:text-sm">
+                Login
+              </Link>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="relative pt-14 sm:pt-16 min-h-[100svh] flex items-center overflow-hidden">
+        {/* Background Image with Overlay */}
+        <div className="absolute inset-0 z-0">
+          <Image
+            src="/images/venue-hero.png"
+            alt="Balai Sidang Unismuh Makassar"
+            fill
+            className="object-cover"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-900/95 via-blue-900/80 to-blue-900/60 sm:to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"></div>
+        </div>
+
+        {/* Decorative Elements - Hidden on mobile for performance */}
+        <div className="absolute top-32 right-20 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl hidden sm:block"></div>
+        <div className="absolute bottom-20 right-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl hidden sm:block"></div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 lg:py-24 w-full">
+          <div className="max-w-2xl">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-white/90 text-xs sm:text-sm mb-4 sm:mb-6 border border-white/20">
+              <FiStar className="text-yellow-400 w-3 h-3 sm:w-4 sm:h-4" />
+              <span>Venue Terbaik di Makassar</span>
+            </div>
+
+            {/* Title */}
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight mb-4 sm:mb-6">
+              Balai Sidang
+              <span className="block bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 bg-clip-text text-transparent text-2xl sm:text-3xl md:text-4xl lg:text-5xl mt-1 sm:mt-2">
+                Unismuh Makassar
+              </span>
+            </h1>
+
+            {/* Description */}
+            <p className="text-base sm:text-lg lg:text-xl text-blue-100/90 mb-6 sm:mb-8 leading-relaxed">
+              Tempat ideal untuk seminar, konferensi, wedding, wisuda, dan berbagai acara dengan fasilitas modern.
+            </p>
+
+            {/* CTA Buttons - Stack on mobile */}
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8 sm:mb-12">
+              <Link
+                href="/schedules"
+                className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl font-semibold transition-all shadow-xl shadow-blue-500/30 text-sm sm:text-base"
+              >
+                <FiCalendar className="w-4 h-4 sm:w-5 sm:h-5" />
+                Lihat Jadwal
+                <FiArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              </Link>
+              <a
+                href="#ruangan"
+                className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl font-semibold transition-all border border-white/30 text-sm sm:text-base"
+              >
+                <FiPlay className="w-4 h-4 sm:w-5 sm:h-5" />
+                Explore Ruangan
+              </a>
+            </div>
+
+            {/* Stats - Better mobile layout */}
+            <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t border-white/20">
+              <div className="text-center sm:text-left">
+                <p className="text-2xl sm:text-3xl md:text-4xl font-bold text-white">{stats.upcoming}+</p>
+                <p className="text-blue-200/80 text-xs sm:text-sm">Event Datang</p>
+              </div>
+              <div className="text-center sm:text-left">
+                <p className="text-2xl sm:text-3xl md:text-4xl font-bold text-white">500+</p>
+                <p className="text-blue-200/80 text-xs sm:text-sm">Event Sukses</p>
+              </div>
+              <div className="text-center sm:text-left">
+                <p className="text-2xl sm:text-3xl md:text-4xl font-bold text-white">4</p>
+                <p className="text-blue-200/80 text-xs sm:text-sm">Tipe Ruangan</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Scroll Indicator - Hidden on mobile */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce hidden sm:block">
+          <div className="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center pt-2">
+            <div className="w-1.5 h-3 bg-white/50 rounded-full animate-pulse"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* About Section */}
+      <section id="tentang" className="py-12 sm:py-16 lg:py-24 bg-gradient-to-b from-slate-50 to-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-center">
+            <div>
+              <span className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 font-semibold text-xs sm:text-sm uppercase tracking-wider px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+                <FiAward className="w-3 h-3 sm:w-4 sm:h-4" />
+                Tentang Kami
+              </span>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mt-4 sm:mt-6 mb-4 sm:mb-6">
+                Venue Premium untuk
+                <span className="text-blue-600"> Setiap Acara</span>
+              </h2>
+              <p className="text-gray-600 text-sm sm:text-base lg:text-lg leading-relaxed mb-6 sm:mb-8">
+                Balai Sidang Unismuh merupakan gedung serba guna milik Universitas Muhammadiyah Makassar yang telah melayani berbagai jenis acara sejak tahun 2010.
+              </p>
+              <div className="space-y-3 sm:space-y-5">
+                <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-white shadow-sm border border-gray-100">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiAward className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base">Berpengalaman</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">Lebih dari 10 tahun melayani berbagai event</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-white shadow-sm border border-gray-100">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiShield className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base">Terpercaya</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">Dipercaya instansi pemerintah dan swasta</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-white shadow-sm border border-gray-100">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiUsers className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base">Tim Profesional</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">Staff terlatih membantu kebutuhan Anda</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="relative mt-8 lg:mt-0">
+              <div className="aspect-square rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl shadow-blue-500/20">
+                <Image
+                  src="/images/venue-hall.png"
+                  alt="Interior Balai Sidang"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              {/* Floating Card - Smaller on mobile */}
+              <div className="absolute -bottom-4 sm:-bottom-8 -left-2 sm:-left-8 bg-white rounded-xl sm:rounded-2xl shadow-xl p-4 sm:p-6 border border-gray-100">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <FiCheckCircle className="text-white text-xl sm:text-2xl" />
+                  </div>
+                  <div>
+                    <p className="text-xl sm:text-3xl font-bold text-gray-900">500+</p>
+                    <p className="text-gray-600 text-xs sm:text-base">Event Sukses</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Venues Section */}
+      <section id="ruangan" className="py-12 sm:py-16 lg:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8 sm:mb-12 lg:mb-16">
+            <span className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 font-semibold text-xs sm:text-sm uppercase tracking-wider px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+              Pilihan Ruangan
+            </span>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mt-4 sm:mt-6 mb-3 sm:mb-4">
+              Ruangan <span className="text-blue-600">Sesuai Kebutuhan</span>
+            </h2>
+            <p className="text-gray-600 text-sm sm:text-base lg:text-lg max-w-2xl mx-auto px-4">
+              Berbagai pilihan ruangan dengan kapasitas dan fasilitas berbeda untuk acara Anda
+            </p>
+          </div>
+
+          {/* Venue Grid - 2 columns on mobile, 4 on desktop */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-8">
+            {venues.map((venue, index) => (
+              <div
+                key={index}
+                className="bg-white rounded-xl sm:rounded-2xl overflow-hidden shadow-md sm:shadow-lg hover:shadow-xl transition-all duration-500 border border-gray-100 group relative"
+              >
+                {venue.popular && (
+                  <div className="absolute top-2 sm:top-4 right-2 sm:right-4 z-10 bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full shadow-lg">
+                    Popular
+                  </div>
+                )}
+                <div className="aspect-[4/3] relative overflow-hidden">
+                  <Image
+                    src={venue.image}
+                    alt={venue.name}
+                    fill
+                    className="object-cover group-hover:scale-110 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                  <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 right-2 sm:right-4">
+                    <h3 className="text-sm sm:text-xl font-bold text-white truncate">{venue.name}</h3>
+                  </div>
+                </div>
+                <div className="p-3 sm:p-5">
+                  <div className="flex items-center gap-2 sm:gap-4 text-[10px] sm:text-sm text-gray-600 mb-2 sm:mb-4">
+                    <span className="flex items-center gap-1 bg-gray-100 px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                      <FiUsers className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600" />
+                      <span className="hidden sm:inline">{venue.capacity}</span>
+                      <span className="sm:hidden">{venue.capacity.split(' ')[0]}</span>
+                    </span>
+                    <span className="bg-gray-100 px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full">{venue.size}</span>
+                  </div>
+                  <div className="hidden sm:flex flex-wrap gap-2 mb-5">
+                    {venue.features.map((feature, i) => (
+                      <span key={i} className="text-xs text-gray-500 bg-gray-50 px-2 py-1 rounded-md border border-gray-100">
+                        {feature}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="pt-2 sm:pt-4 border-t border-gray-100 flex items-center justify-between">
+                    <div>
+                      <p className="text-blue-600 font-bold text-sm sm:text-xl">{venue.price}</p>
+                      <p className="text-[10px] sm:text-xs text-gray-400">per hari</p>
+                    </div>
+                    <Link
+                      href="#kontak"
+                      className="w-7 h-7 sm:w-10 sm:h-10 bg-blue-50 hover:bg-blue-100 rounded-lg sm:rounded-xl flex items-center justify-center text-blue-600 transition-colors"
+                    >
+                      <FiArrowRight className="w-3 h-3 sm:w-5 sm:h-5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center mt-6 sm:mt-10">
+            <p className="text-gray-500 text-xs sm:text-sm">
+              * Harga dapat berubah. Hubungi kami untuk info lebih lanjut.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Facilities Section */}
+      <section id="fasilitas" className="py-12 sm:py-16 lg:py-24 bg-gradient-to-br from-blue-600 via-blue-700 to-cyan-600 relative overflow-hidden">
+        {/* Decorative Elements */}
+        <div className="absolute top-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-white/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-cyan-400/10 rounded-full blur-3xl"></div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center mb-8 sm:mb-12 lg:mb-16">
+            <span className="inline-flex items-center gap-2 bg-white/20 text-white font-semibold text-xs sm:text-sm uppercase tracking-wider px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+              Fasilitas
+            </span>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-4 sm:mt-6 mb-3 sm:mb-4">
+              Fasilitas Lengkap
+            </h2>
+            <p className="text-blue-100 text-sm sm:text-base lg:text-lg max-w-2xl mx-auto px-4">
+              Berbagai fasilitas pendukung untuk kenyamanan acara Anda
+            </p>
+          </div>
+
+          {/* Facilities Grid - 4 columns on mobile */}
+          <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-4 gap-2 sm:gap-4 lg:gap-6">
+            {facilities.map((facility, index) => (
+              <div
+                key={index}
+                className="bg-white/10 backdrop-blur-md rounded-lg sm:rounded-2xl p-2 sm:p-4 lg:p-6 text-center hover:bg-white/20 transition-all duration-300 border border-white/20"
+              >
+                <div className="w-8 h-8 sm:w-12 sm:h-12 lg:w-14 lg:h-14 bg-white/20 rounded-lg sm:rounded-xl flex items-center justify-center mx-auto mb-1.5 sm:mb-3 lg:mb-4">
+                  <facility.icon className="w-4 h-4 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" />
+                </div>
+                <h4 className="font-bold text-white text-[10px] sm:text-xs lg:text-base mb-0.5 sm:mb-1">{facility.label}</h4>
+                <p className="text-blue-200 text-[8px] sm:text-xs lg:text-sm hidden sm:block">{facility.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials - Show 1 on mobile, 3 on desktop */}
+      <section className="py-12 sm:py-16 lg:py-24 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8 sm:mb-12 lg:mb-16">
+            <span className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 font-semibold text-xs sm:text-sm uppercase tracking-wider px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+              Testimoni
+            </span>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mt-4 sm:mt-6 mb-3 sm:mb-4">
+              Apa Kata <span className="text-blue-600">Mereka?</span>
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+            {testimonials.map((item, index) => (
+              <div key={index} className="bg-white rounded-xl sm:rounded-2xl p-5 sm:p-6 lg:p-8 shadow-lg border border-gray-100 relative">
+                <div className="absolute -top-2 sm:-top-4 left-4 sm:left-8 text-4xl sm:text-6xl text-blue-200 font-serif">"</div>
+                <div className="flex gap-1 mb-3 sm:mb-6">
+                  {[...Array(item.rating)].map((_, i) => (
+                    <FiStar key={i} className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-400 fill-yellow-400" />
+                  ))}
+                </div>
+                <p className="text-gray-600 text-sm sm:text-base mb-4 sm:mb-8 leading-relaxed relative z-10">{item.comment}</p>
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/25">
+                    <span className="text-white font-bold text-sm sm:text-lg">{item.name.charAt(0)}</span>
+                  </div>
+                  <div>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base">{item.name}</p>
+                    <p className="text-xs sm:text-sm text-gray-500">{item.role}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section id="kontak" className="py-12 sm:py-16 lg:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16">
+            <div>
+              <span className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 font-semibold text-xs sm:text-sm uppercase tracking-wider px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+                Hubungi Kami
+              </span>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mt-4 sm:mt-6 mb-4 sm:mb-6">
+                Siap Mewujudkan <span className="text-blue-600">Acara Anda?</span>
+              </h2>
+              <p className="text-gray-600 text-sm sm:text-base lg:text-lg mb-6 sm:mb-10">
+                Hubungi kami untuk konsultasi, survei lokasi, atau informasi pemesanan.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4 lg:gap-6">
+                <div className="flex items-start gap-3 sm:gap-5 p-4 sm:p-5 rounded-xl bg-slate-50">
+                  <div className="w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiMapPin className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base mb-0.5 sm:mb-1">Alamat</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">Jl. Sultan Alauddin No. 259, Makassar</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 sm:gap-5 p-4 sm:p-5 rounded-xl bg-slate-50">
+                  <div className="w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiPhone className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base mb-0.5 sm:mb-1">Telepon</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">+62852-9999-2900</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 sm:gap-5 p-4 sm:p-5 rounded-xl bg-slate-50">
+                  <div className="w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiMail className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base mb-0.5 sm:mb-1">Email</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">balaisidang@unismuh.ac.id</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 sm:gap-5 p-4 sm:p-5 rounded-xl bg-slate-50">
+                  <div className="w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+                    <FiClock className="text-white text-lg sm:text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm sm:text-base mb-0.5 sm:mb-1">Jam Operasional</h4>
+                    <p className="text-gray-600 text-xs sm:text-sm">Senin - Jumat: 08:00 - 16:00</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Map */}
+            <div className="bg-slate-100 rounded-xl sm:rounded-3xl overflow-hidden h-[300px] sm:h-[400px] lg:h-auto relative shadow-xl sm:shadow-2xl">
+              <iframe
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3973.695969025959!2d119.43789627411388!3d-5.160879651953645!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dbee329d96d8e37%3A0x7bdd41c7ed0cd4d0!2sUniversitas%20Muhammadiyah%20Makassar!5e0!3m2!1sen!2sid!4v1702648800000!5m2!1sen!2sid"
+                width="100%"
+                height="100%"
+                style={{ border: 0, minHeight: '300px' }}
+                allowFullScreen
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50"></div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4 sm:mb-6">
+            Siap Booking Ruangan?
+          </h2>
+          <p className="text-blue-100 text-sm sm:text-base lg:text-lg mb-6 sm:mb-10 max-w-xl mx-auto px-4">
+            Cek ketersediaan jadwal dan booking sekarang di Balai Sidang Unismuh Makassar.
+          </p>
+          <Link
+            href="/schedules"
+            className="inline-flex items-center gap-2 sm:gap-3 bg-white text-blue-600 px-6 sm:px-10 py-3.5 sm:py-5 rounded-xl font-bold text-sm sm:text-lg hover:bg-blue-50 transition-all shadow-2xl"
+          >
+            <FiCalendar className="text-lg sm:text-xl" />
+            Cek Jadwal
+            <FiArrowRight className="text-lg sm:text-xl" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-slate-900 text-gray-400 pt-10 sm:pt-16 pb-6 sm:pb-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-10 mb-8 sm:mb-12">
+            <div className="col-span-2 sm:col-span-1">
+              <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+                  <Image
+                    src="/images/logo.png"
+                    width={24}
+                    height={24}
+                    alt="Logo"
+                    className="filter brightness-0 invert"
+                  />
+                </div>
+                <div>
+                  <span className="font-bold text-white text-sm sm:text-base block">Balai Sidang</span>
+                  <span className="text-blue-400 text-xs sm:text-sm font-semibold">UNISMUH</span>
+                </div>
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed">
+                Gedung serba guna untuk berbagai acara dengan fasilitas modern.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-bold text-white text-sm sm:text-base mb-3 sm:mb-6">Quick Links</h4>
+              <ul className="space-y-2 sm:space-y-3 text-xs sm:text-sm">
+                <li><a href="#tentang" className="hover:text-blue-400 transition-colors">Tentang</a></li>
+                <li><a href="#ruangan" className="hover:text-blue-400 transition-colors">Ruangan</a></li>
+                <li><a href="#fasilitas" className="hover:text-blue-400 transition-colors">Fasilitas</a></li>
+                <li><Link href="/schedules" className="hover:text-blue-400 transition-colors">Jadwal</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-bold text-white text-sm sm:text-base mb-3 sm:mb-6">Layanan</h4>
+              <ul className="space-y-2 sm:space-y-3 text-xs sm:text-sm">
+                <li>Seminar</li>
+                <li>Wedding</li>
+                <li>Wisuda</li>
+                <li>Meeting</li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-bold text-white text-sm sm:text-base mb-3 sm:mb-6">Kontak</h4>
+              <ul className="space-y-2 sm:space-y-3 text-xs sm:text-sm">
+                <li>Jl. Sultan Alauddin 259</li>
+                <li>Makassar, 90221</li>
+                <li>+62852-9999-2900</li>
+              </ul>
+            </div>
+          </div>
+          <div className="pt-6 sm:pt-8 border-t border-slate-800 text-center text-xs sm:text-sm">
+            <p>© 2025 Balai Sidang Unismuh Makassar. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
